@@ -54,12 +54,13 @@ class Channel(ChannelInterface):
         payload = {"state": True, "data": self.custom_data, **options}
 
         url = f"channels/{path_segment(self.channel_type)}"
-        if self.id is not None:
+        # Like None, an empty ID lets the API derive it from the members
+        if self.id not in (None, ""):
             url = f"{url}/{path_segment(self.id)}"
 
         state = await self.client.post(f"{url}/query", data=payload)
 
-        if self.id is None:
+        if self.id in (None, ""):
             self.id = state["channel"]["id"]
 
         return state

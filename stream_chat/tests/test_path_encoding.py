@@ -33,8 +33,12 @@ RESERVED_IDS = [
     "a b+c",
     "!members-abc",
     "é",
+    "a;",
+    "..;",
 ]
 INVALID_IDS = [None, "", ".", ".."]
+# Channel methods that also work without a channel ID
+QUERIES = ("create", "query")
 
 SYNC_CLASSES = {
     "client": StreamChat,
@@ -278,6 +282,8 @@ def _invalid_ids(case: Case) -> Iterator[Dict[str, Any]]:
         for value in INVALID_IDS:
             if name == "channel_id" and value is None:
                 continue  # see test_channel_without_id
+            if name == "channel_id" and value == "" and case.method in QUERIES:
+                continue  # see test_query_channel_with_an_empty_id
             yield {**_ordinary_ids(case), name: value}
 
 
@@ -425,6 +431,30 @@ async def test_async_channel_without_id(async_wire: Any) -> None:
 
     await channel.query()
     assert targets.pop().split("?")[0] == "/channels/a%2Fb/query"
+    assert channel.id == "generated"
+
+
+def test_query_channel_with_an_empty_id(sync_wire: Any) -> None:
+    client, targets = sync_wire
+    channel = client.channel("messaging", "", {"members": ["user-1", "user-2"]})
+    with pytest.raises(ValueError, match="cannot be used as an ID"):
+        channel.truncate()
+    assert targets == []
+
+    channel.create("user-1")
+    assert targets.pop().split("?")[0] == "/channels/messaging/query"
+    assert channel.id == "generated"
+
+
+async def test_async_query_channel_with_an_empty_id(async_wire: Any) -> None:
+    client, targets = async_wire
+    channel = client.channel("messaging", "", {"members": ["user-1", "user-2"]})
+    with pytest.raises(ValueError, match="cannot be used as an ID"):
+        await channel.truncate()
+    assert targets == []
+
+    await channel.create("user-1")
+    assert targets.pop().split("?")[0] == "/channels/messaging/query"
     assert channel.id == "generated"
 
 
