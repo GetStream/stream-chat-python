@@ -3,6 +3,7 @@ from typing import Any, Awaitable, Dict, Iterable, List, Optional, Union
 
 from stream_chat.base.client import StreamChatInterface
 from stream_chat.base.exceptions import StreamChannelException
+from stream_chat.base.path import path_segment
 from stream_chat.types.stream_response import StreamResponse
 
 
@@ -23,7 +24,7 @@ class ChannelInterface(abc.ABC):
     def url(self) -> str:
         if self.id is None:
             raise StreamChannelException("channel does not have an id")
-        return f"channels/{self.channel_type}/{self.id}"
+        return f"channels/{path_segment(self.channel_type)}/{path_segment(self.id)}"
 
     @property
     def cid(self) -> str:

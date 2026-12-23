@@ -49,6 +49,7 @@ import requests
 from stream_chat.__pkg__ import __version__
 from stream_chat.base.client import StreamChatInterface
 from stream_chat.base.exceptions import StreamAPIException
+from stream_chat.base.path import path_segment
 from stream_chat.channel import Channel
 from stream_chat.types.stream_response import StreamResponse
 
@@ -192,7 +193,7 @@ class StreamChat(StreamChatInterface):
         return self.update_users_partial([update])
 
     def delete_user(self, user_id: str, **options: Any) -> StreamResponse:
-        return self.delete(f"users/{user_id}", options)
+        return self.delete(f"users/{path_segment(user_id)}", options)
 
     def delete_users(
         self, user_ids: Iterable[str], delete_type: str, **options: Any
@@ -205,7 +206,7 @@ class StreamChat(StreamChatInterface):
         return self.post("users/restore", data={"user_ids": user_ids})
 
     def deactivate_user(self, user_id: str, **options: Any) -> StreamResponse:
-        return self.post(f"users/{user_id}/deactivate", data=options)
+        return self.post(f"users/{path_segment(user_id)}/deactivate", data=options)
 
     def deactivate_users(
         self, user_ids: Iterable[str], **options: Any
@@ -213,10 +214,10 @@ class StreamChat(StreamChatInterface):
         return self.post("users/deactivate", data=dict(options, user_ids=user_ids))
 
     def reactivate_user(self, user_id: str, **options: Any) -> StreamResponse:
-        return self.post(f"users/{user_id}/reactivate", data=options)
+        return self.post(f"users/{path_segment(user_id)}/reactivate", data=options)
 
     def export_user(self, user_id: str, **options: Any) -> StreamResponse:
-        return self.get(f"users/{user_id}/export", options)
+        return self.get(f"users/{path_segment(user_id)}/export", options)
 
     def ban_user(self, target_id: str, **options: Any) -> StreamResponse:
         data = {"target_user_id": target_id, **options}
@@ -270,7 +271,7 @@ class StreamChat(StreamChatInterface):
         return self.get("users/block", params=params)
 
     def run_message_action(self, message_id: str, data: Dict) -> StreamResponse:
-        return self.post(f"messages/{message_id}/action", data=data)
+        return self.post(f"messages/{path_segment(message_id)}/action", data=data)
 
     def flag_message(self, target_id: str, **options: Any) -> StreamResponse:
         data = {"target_message_id": target_id, **options}
@@ -321,7 +322,7 @@ class StreamChat(StreamChatInterface):
             "user_id": user_id,
             "review_details": details,
         }
-        return self.patch(f"moderation/reports/{report_id}", data=data)
+        return self.patch(f"moderation/reports/{path_segment(report_id)}", data=data)
 
     def mute_user(self, target_id: str, user_id: str, **options: Any) -> StreamResponse:
         data = {"target_id": target_id, "user_id": user_id, **options}
@@ -346,11 +347,12 @@ class StreamChat(StreamChatInterface):
 
     def translate_message(self, message_id: str, language: str) -> StreamResponse:
         return self.post(
-            f"messages/{message_id}/translate", data={"language": language}
+            f"messages/{path_segment(message_id)}/translate",
+            data={"language": language},
         )
 
     def commit_message(self, message_id: str) -> StreamResponse:
-        return self.post(f"messages/{message_id}/commit")
+        return self.post(f"messages/{path_segment(message_id)}/commit")
 
     def pin_message(
         self, message_id: str, user_id: str, expiration: int = None
@@ -374,7 +376,9 @@ class StreamChat(StreamChatInterface):
     def update_message(self, message: Dict) -> StreamResponse:
         if message.get("id") is None:
             raise ValueError("message must have an id")
-        return self.post(f"messages/{message['id']}", data={"message": message})
+        return self.post(
+            f"messages/{path_segment(message['id'])}", data={"message": message}
+        )
 
     def update_message_partial(
         self, message_id: str, updates: Dict, user_id: str, **options: Any
@@ -383,7 +387,7 @@ class StreamChat(StreamChatInterface):
         if user_id:
             data["user"] = {"id": user_id}
         data.update(options)
-        return self.put(f"messages/{message_id}", data=data)
+        return self.put(f"messages/{path_segment(message_id)}", data=data)
 
     def delete_message(
         self,
@@ -399,18 +403,19 @@ class StreamChat(StreamChatInterface):
         if delete_for_me:
             # Send in body with acting user for server-side auth compatibility
             body = {"delete_for_me": True, "user": {"id": deleted_by}}
-            return self.delete(f"messages/{message_id}", None, body)
+            return self.delete(f"messages/{path_segment(message_id)}", None, body)
         if deleted_by:
             params["deleted_by"] = deleted_by
-        return self.delete(f"messages/{message_id}", params)
+        return self.delete(f"messages/{path_segment(message_id)}", params)
 
     def undelete_message(self, message_id: str, user_id: str) -> StreamResponse:
         return self.post(
-            f"messages/{message_id}/undelete", data={"undeleted_by": user_id}
+            f"messages/{path_segment(message_id)}/undelete",
+            data={"undeleted_by": user_id},
         )
 
     def get_message(self, message_id: str, **options: Any) -> StreamResponse:
-        return self.get(f"messages/{message_id}", options)
+        return self.get(f"messages/{path_segment(message_id)}", options)
 
     def query_message_history(
         self, filter: Dict = None, sort: List[Dict] = None, **options: Any
@@ -451,16 +456,16 @@ class StreamChat(StreamChatInterface):
         return self.post("channeltypes", data=data)
 
     def get_channel_type(self, channel_type: str) -> StreamResponse:
-        return self.get(f"channeltypes/{channel_type}")
+        return self.get(f"channeltypes/{path_segment(channel_type)}")
 
     def list_channel_types(self) -> StreamResponse:
         return self.get("channeltypes")
 
     def update_channel_type(self, channel_type: str, **settings: Any) -> StreamResponse:
-        return self.put(f"channeltypes/{channel_type}", data=settings)
+        return self.put(f"channeltypes/{path_segment(channel_type)}", data=settings)
 
     def delete_channel_type(self, channel_type: str) -> StreamResponse:
-        return self.delete(f"channeltypes/{channel_type}")
+        return self.delete(f"channeltypes/{path_segment(channel_type)}")
 
     def channel(  # type: ignore
         self, channel_type: str, channel_id: str = None, data: Dict = None
@@ -477,13 +482,13 @@ class StreamChat(StreamChatInterface):
         return self.post("commands", data=data)
 
     def delete_command(self, name: str) -> StreamResponse:
-        return self.delete(f"commands/{name}")
+        return self.delete(f"commands/{path_segment(name)}")
 
     def get_command(self, name: str) -> StreamResponse:
-        return self.get(f"commands/{name}")
+        return self.get(f"commands/{path_segment(name)}")
 
     def update_command(self, name: str, **settings: Any) -> StreamResponse:
-        return self.put(f"commands/{name}", data=settings)
+        return self.put(f"commands/{path_segment(name)}", data=settings)
 
     def add_device(
         self,
@@ -579,13 +584,13 @@ class StreamChat(StreamChatInterface):
         return self.get("blocklists")
 
     def get_blocklist(self, name: str) -> StreamResponse:
-        return self.get(f"blocklists/{name}")
+        return self.get(f"blocklists/{path_segment(name)}")
 
     def update_blocklist(self, name: str, words: Iterable[str]) -> StreamResponse:
-        return self.put(f"blocklists/{name}", data={"words": words})
+        return self.put(f"blocklists/{path_segment(name)}", data={"words": words})
 
     def delete_blocklist(self, name: str) -> StreamResponse:
-        return self.delete(f"blocklists/{name}")
+        return self.delete(f"blocklists/{path_segment(name)}")
 
     def check_push(self, push_data: Dict) -> StreamResponse:
         return self.post("check_push", data=push_data)
@@ -607,16 +612,16 @@ class StreamChat(StreamChatInterface):
         return self.post("check_sns", data=data)
 
     def get_permission(self, id: str) -> StreamResponse:
-        return self.get(f"permissions/{id}")
+        return self.get(f"permissions/{path_segment(id)}")
 
     def create_permission(self, permission: Dict) -> StreamResponse:
         return self.post("permissions", data=permission)
 
     def update_permission(self, id: str, permission: Dict) -> StreamResponse:
-        return self.put(f"permissions/{id}", data=permission)
+        return self.put(f"permissions/{path_segment(id)}", data=permission)
 
     def delete_permission(self, id: str) -> StreamResponse:
-        return self.delete(f"permissions/{id}")
+        return self.delete(f"permissions/{path_segment(id)}")
 
     def list_permissions(self) -> StreamResponse:
         return self.get("permissions")
@@ -625,7 +630,7 @@ class StreamChat(StreamChatInterface):
         return self.post("roles", data={"name": name})
 
     def delete_role(self, name: str) -> StreamResponse:
-        return self.delete(f"roles/{name}")
+        return self.delete(f"roles/{path_segment(name)}")
 
     def list_roles(self) -> StreamResponse:
         return self.get("roles")
@@ -654,7 +659,7 @@ class StreamChat(StreamChatInterface):
         return self.post("segments", data=payload)
 
     def get_segment(self, segment_id: str) -> StreamResponse:
-        return self.get(f"segments/{segment_id}")
+        return self.get(f"segments/{path_segment(segment_id)}")
 
     def query_segments(
         self,
@@ -674,19 +679,22 @@ class StreamChat(StreamChatInterface):
     def update_segment(
         self, segment_id: str, data: SegmentUpdatableFields
     ) -> StreamResponse:
-        return self.put(f"segments/{segment_id}", data=data)
+        return self.put(f"segments/{path_segment(segment_id)}", data=data)
 
     def delete_segment(self, segment_id: str) -> StreamResponse:
-        return self.delete(f"segments/{segment_id}")
+        return self.delete(f"segments/{path_segment(segment_id)}")
 
     def segment_target_exists(self, segment_id: str, target_id: str) -> StreamResponse:
-        return self.get(f"segments/{segment_id}/target/{target_id}")
+        return self.get(
+            f"segments/{path_segment(segment_id)}/target/{path_segment(target_id)}"
+        )
 
     def add_segment_targets(
         self, segment_id: str, target_ids: List[str]
     ) -> StreamResponse:
         return self.post(
-            f"segments/{segment_id}/addtargets", data={"target_ids": target_ids}
+            f"segments/{path_segment(segment_id)}/addtargets",
+            data={"target_ids": target_ids},
         )
 
     def query_segment_targets(
@@ -703,13 +711,16 @@ class StreamChat(StreamChatInterface):
             payload["sort"] = sort
         if options is not None:
             payload.update(cast(dict, options))
-        return self.post(f"segments/{segment_id}/targets/query", data=payload)
+        return self.post(
+            f"segments/{path_segment(segment_id)}/targets/query", data=payload
+        )
 
     def remove_segment_targets(
         self, segment_id: str, target_ids: List[str]
     ) -> StreamResponse:
         return self.post(
-            f"segments/{segment_id}/deletetargets", data={"target_ids": target_ids}
+            f"segments/{path_segment(segment_id)}/deletetargets",
+            data={"target_ids": target_ids},
         )
 
     def campaign(  # type: ignore
@@ -726,7 +737,7 @@ class StreamChat(StreamChatInterface):
         return self.post("campaigns", data=payload)
 
     def get_campaign(self, campaign_id: str) -> StreamResponse:
-        return self.get(f"campaigns/{campaign_id}")
+        return self.get(f"campaigns/{path_segment(campaign_id)}")
 
     def query_campaigns(
         self,
@@ -744,10 +755,10 @@ class StreamChat(StreamChatInterface):
         return self.post("campaigns/query", data=payload)
 
     def update_campaign(self, campaign_id: str, data: CampaignData) -> StreamResponse:
-        return self.put(f"campaigns/{campaign_id}", data=data)
+        return self.put(f"campaigns/{path_segment(campaign_id)}", data=data)
 
     def delete_campaign(self, campaign_id: str, **options: Any) -> StreamResponse:
-        return self.delete(f"campaigns/{campaign_id}", options)
+        return self.delete(f"campaigns/{path_segment(campaign_id)}", options)
 
     def start_campaign(
         self,
@@ -764,13 +775,15 @@ class StreamChat(StreamChatInterface):
             if isinstance(stop_at, datetime.datetime):
                 stop_at = stop_at.isoformat()
             payload["stop_at"] = stop_at
-        return self.post(f"campaigns/{campaign_id}/start", data=payload)
+        return self.post(f"campaigns/{path_segment(campaign_id)}/start", data=payload)
 
     def stop_campaign(self, campaign_id: str) -> StreamResponse:
-        return self.post(f"campaigns/{campaign_id}/stop")
+        return self.post(f"campaigns/{path_segment(campaign_id)}/stop")
 
     def test_campaign(self, campaign_id: str, users: Iterable[str]) -> StreamResponse:
-        return self.post(f"campaigns/{campaign_id}/test", data={"users": users})
+        return self.post(
+            f"campaigns/{path_segment(campaign_id)}/test", data={"users": users}
+        )
 
     def revoke_tokens(self, since: Union[str, datetime.datetime]) -> StreamResponse:
         if isinstance(since, datetime.datetime):
@@ -827,22 +840,24 @@ class StreamChat(StreamChatInterface):
         return self.post("export_channels", data={"channels": channels, **options})
 
     def get_export_channel_status(self, task_id: str) -> StreamResponse:
-        return self.get(f"export_channels/{task_id}")
+        return self.get(f"export_channels/{path_segment(task_id)}")
 
     def export_users(self, user_ids: Iterable[str]) -> StreamResponse:
         return self.post("export/users", data={"user_ids": user_ids})
 
     def get_task(self, task_id: str) -> StreamResponse:
-        return self.get(f"tasks/{task_id}")
+        return self.get(f"tasks/{path_segment(task_id)}")
 
     def send_user_custom_event(self, user_id: str, event: Dict) -> StreamResponse:
-        return self.post(f"users/{user_id}/event", data={"event": event})
+        return self.post(f"users/{path_segment(user_id)}/event", data={"event": event})
 
     def upsert_push_provider(self, push_provider_config: Dict) -> StreamResponse:
         return self.post("push_providers", data={"push_provider": push_provider_config})
 
     def delete_push_provider(self, provider_type: str, name: str) -> StreamResponse:
-        return self.delete(f"push_providers/{provider_type}/{name}")
+        return self.delete(
+            f"push_providers/{path_segment(provider_type)}/{path_segment(name)}"
+        )
 
     def list_push_providers(self) -> StreamResponse:
         return self.get("push_providers")
@@ -856,7 +871,7 @@ class StreamChat(StreamChatInterface):
         return self.post("imports", data={"path": path, "mode": mode})
 
     def get_import(self, id: str) -> StreamResponse:
-        return self.get(f"imports/{id}")
+        return self.get(f"imports/{path_segment(id)}")
 
     def list_imports(self, options: Dict = None) -> StreamResponse:
         return self.get("imports", params=options)
@@ -903,7 +918,7 @@ class StreamChat(StreamChatInterface):
         if remind_at is not None:
             # Format as ISO 8601 date string without microseconds
             data["remind_at"] = remind_at.strftime("%Y-%m-%dT%H:%M:%SZ")
-        return self.post(f"messages/{message_id}/reminders", data=data)
+        return self.post(f"messages/{path_segment(message_id)}/reminders", data=data)
 
     def update_reminder(
         self,
@@ -923,7 +938,7 @@ class StreamChat(StreamChatInterface):
         if remind_at is not None:
             # Format as ISO 8601 date string without microseconds
             data["remind_at"] = remind_at.strftime("%Y-%m-%dT%H:%M:%SZ")
-        return self.patch(f"messages/{message_id}/reminders", data=data)
+        return self.patch(f"messages/{path_segment(message_id)}/reminders", data=data)
 
     def delete_reminder(self, message_id: str, user_id: str) -> StreamResponse:
         """
@@ -934,7 +949,8 @@ class StreamChat(StreamChatInterface):
         :return: API response
         """
         return self.delete(
-            f"messages/{message_id}/reminders", params={"user_id": user_id}
+            f"messages/{path_segment(message_id)}/reminders",
+            params={"user_id": user_id},
         )
 
     def query_reminders(
@@ -972,13 +988,17 @@ class StreamChat(StreamChatInterface):
             data["message"] = message
         if scheduled_at is not None:
             data["scheduled_at"] = format_scheduled_at(scheduled_at)
-        return self.patch(f"scheduled_messages/{scheduled_message_id}", data=data)
+        return self.patch(
+            f"scheduled_messages/{path_segment(scheduled_message_id)}", data=data
+        )
 
     def delete_scheduled_message(self, scheduled_message_id: str) -> StreamResponse:
-        return self.delete(f"scheduled_messages/{scheduled_message_id}")
+        return self.delete(f"scheduled_messages/{path_segment(scheduled_message_id)}")
 
     def send_scheduled_message_now(self, scheduled_message_id: str) -> StreamResponse:
-        return self.post(f"scheduled_messages/{scheduled_message_id}/send_now")
+        return self.post(
+            f"scheduled_messages/{path_segment(scheduled_message_id)}/send_now"
+        )
 
     def query_scheduled_messages(
         self,
