@@ -4,6 +4,7 @@ from typing import Any, Dict, Iterable, List, Optional, Union
 
 from stream_chat.base.channel import ChannelInterface, add_user_id
 from stream_chat.base.exceptions import StreamChannelException
+from stream_chat.base.path import path_segment
 from stream_chat.types.scheduled_messages import format_scheduled_at
 from stream_chat.types.stream_response import StreamResponse
 
@@ -30,13 +31,15 @@ class Channel(ChannelInterface):
         self, message_id: str, reaction: Dict, user_id: str
     ) -> StreamResponse:
         payload = {"reaction": add_user_id(reaction, user_id)}
-        return await self.client.post(f"messages/{message_id}/reaction", data=payload)
+        return await self.client.post(
+            f"messages/{path_segment(message_id)}/reaction", data=payload
+        )
 
     async def delete_reaction(
         self, message_id: str, reaction_type: str, user_id: str
     ) -> StreamResponse:
         return await self.client.delete(
-            f"messages/{message_id}/reaction/{reaction_type}",
+            f"messages/{path_segment(message_id)}/reaction/{path_segment(reaction_type)}",
             params={"user_id": user_id},
         )
 
@@ -50,13 +53,14 @@ class Channel(ChannelInterface):
     async def query(self, **options: Any) -> StreamResponse:
         payload = {"state": True, "data": self.custom_data, **options}
 
-        url = f"channels/{self.channel_type}"
-        if self.id is not None:
-            url = f"{url}/{self.id}"
+        url = f"channels/{path_segment(self.channel_type)}"
+        # Like None, an empty ID lets the API derive it from the members
+        if self.id not in (None, ""):
+            url = f"{url}/{path_segment(self.id)}"
 
         state = await self.client.post(f"{url}/query", data=payload)
 
-        if self.id is None:
+        if self.id in (None, ""):
             self.id = state["channel"]["id"]
 
         return state
@@ -153,10 +157,14 @@ class Channel(ChannelInterface):
         return await self.client.post(f"{self.url}/unread", data=payload)
 
     async def get_replies(self, parent_id: str, **options: Any) -> StreamResponse:
-        return await self.client.get(f"messages/{parent_id}/replies", params=options)
+        return await self.client.get(
+            f"messages/{path_segment(parent_id)}/replies", params=options
+        )
 
     async def get_reactions(self, message_id: str, **options: Any) -> StreamResponse:
-        return await self.client.get(f"messages/{message_id}/reactions", params=options)
+        return await self.client.get(
+            f"messages/{path_segment(message_id)}/reactions", params=options
+        )
 
     async def ban_user(self, target_id: str, **options: Any) -> StreamResponse:
         return await self.client.ban_user(  # type: ignore
@@ -229,28 +237,36 @@ class Channel(ChannelInterface):
             raise StreamChannelException("user_id must not be empty")
 
         payload = {"set": {"pinned": True}}
-        return await self.client.patch(f"{self.url}/member/{user_id}", data=payload)
+        return await self.client.patch(
+            f"{self.url}/member/{path_segment(user_id)}", data=payload
+        )
 
     async def unpin(self, user_id: str) -> StreamResponse:
         if not user_id:
             raise StreamChannelException("user_id must not be empty")
 
         payload = {"set": {"pinned": False}}
-        return await self.client.patch(f"{self.url}/member/{user_id}", data=payload)
+        return await self.client.patch(
+            f"{self.url}/member/{path_segment(user_id)}", data=payload
+        )
 
     async def archive(self, user_id: str) -> StreamResponse:
         if not user_id:
             raise StreamChannelException("user_id must not be empty")
 
         payload = {"set": {"archived": True}}
-        return await self.client.patch(f"{self.url}/member/{user_id}", data=payload)
+        return await self.client.patch(
+            f"{self.url}/member/{path_segment(user_id)}", data=payload
+        )
 
     async def unarchive(self, user_id: str) -> StreamResponse:
         if not user_id:
             raise StreamChannelException("user_id must not be empty")
 
         payload = {"set": {"archived": False}}
-        return await self.client.patch(f"{self.url}/member/{user_id}", data=payload)
+        return await self.client.patch(
+            f"{self.url}/member/{path_segment(user_id)}", data=payload
+        )
 
     async def update_member_partial(
         self, user_id: str, to_set: Dict = None, to_unset: Iterable[str] = None
@@ -259,7 +275,9 @@ class Channel(ChannelInterface):
             raise StreamChannelException("user_id must not be empty")
 
         payload = {"set": to_set or {}, "unset": to_unset or []}
-        return await self.client.patch(f"{self.url}/member/{user_id}", data=payload)
+        return await self.client.patch(
+            f"{self.url}/member/{path_segment(user_id)}", data=payload
+        )
 
     async def create_draft(self, message: Dict, user_id: str) -> StreamResponse:
         payload = {"message": add_user_id(message, user_id)}

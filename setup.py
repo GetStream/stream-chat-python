@@ -4,6 +4,8 @@ install_requires = [
     "requests>=2.22.0,<3",
     "aiodns>=2.0.0",
     "aiohttp>=3.6.0,<4",
+    # Older versions drop a ";" at the end of a path, even when it is encoded
+    "yarl>=1.9.11,<2",
     "aiofile>=3.1,<4",
     "pyjwt>=2.0.0,<3",
     "typing_extensions; python_version < '3.8'",

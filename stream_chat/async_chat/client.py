@@ -55,6 +55,7 @@ from stream_chat.__pkg__ import __version__
 from stream_chat.async_chat.channel import Channel
 from stream_chat.base.client import StreamChatInterface
 from stream_chat.base.exceptions import StreamAPIException
+from stream_chat.base.path import path_segment
 from stream_chat.types.stream_response import StreamResponse
 
 
@@ -190,7 +191,7 @@ class StreamChatAsync(StreamChatInterface, AsyncContextManager):
         return await self.update_users_partial([update])
 
     async def delete_user(self, user_id: str, **options: Any) -> StreamResponse:
-        return await self.delete(f"users/{user_id}", options)
+        return await self.delete(f"users/{path_segment(user_id)}", options)
 
     async def delete_users(
         self, user_ids: Iterable[str], delete_type: str, **options: Any
@@ -203,7 +204,9 @@ class StreamChatAsync(StreamChatInterface, AsyncContextManager):
         return await self.post("users/restore", data={"user_ids": user_ids})
 
     async def deactivate_user(self, user_id: str, **options: Any) -> StreamResponse:
-        return await self.post(f"users/{user_id}/deactivate", data=options)
+        return await self.post(
+            f"users/{path_segment(user_id)}/deactivate", data=options
+        )
 
     async def deactivate_users(
         self, user_ids: Iterable[str], **options: Any
@@ -213,10 +216,12 @@ class StreamChatAsync(StreamChatInterface, AsyncContextManager):
         )
 
     async def reactivate_user(self, user_id: str, **options: Any) -> StreamResponse:
-        return await self.post(f"users/{user_id}/reactivate", data=options)
+        return await self.post(
+            f"users/{path_segment(user_id)}/reactivate", data=options
+        )
 
     async def export_user(self, user_id: str, **options: Any) -> StreamResponse:
-        return await self.get(f"users/{user_id}/export", options)
+        return await self.get(f"users/{path_segment(user_id)}/export", options)
 
     async def ban_user(self, target_id: str, **options: Any) -> StreamResponse:
         data = {"target_user_id": target_id, **options}
@@ -270,7 +275,7 @@ class StreamChatAsync(StreamChatInterface, AsyncContextManager):
         return await self.get("users/block", params=params)
 
     async def run_message_action(self, message_id: str, data: Dict) -> StreamResponse:
-        return await self.post(f"messages/{message_id}/action", data=data)
+        return await self.post(f"messages/{path_segment(message_id)}/action", data=data)
 
     async def flag_message(self, target_id: str, **options: Any) -> StreamResponse:
         data = {"target_message_id": target_id, **options}
@@ -321,7 +326,9 @@ class StreamChatAsync(StreamChatInterface, AsyncContextManager):
             "user_id": user_id,
             "review_details": details,
         }
-        return await self.patch(f"moderation/reports/{report_id}", data=data)
+        return await self.patch(
+            f"moderation/reports/{path_segment(report_id)}", data=data
+        )
 
     async def mute_users(
         self, target_ids: List[str], user_id: str, **options: Any
@@ -348,7 +355,8 @@ class StreamChatAsync(StreamChatInterface, AsyncContextManager):
 
     async def translate_message(self, message_id: str, language: str) -> StreamResponse:
         return await self.post(
-            f"messages/{message_id}/translate", data={"language": language}
+            f"messages/{path_segment(message_id)}/translate",
+            data={"language": language},
         )
 
     async def pin_message(
@@ -373,7 +381,9 @@ class StreamChatAsync(StreamChatInterface, AsyncContextManager):
     async def update_message(self, message: Dict) -> StreamResponse:
         if message.get("id") is None:
             raise ValueError("message must have an id")
-        return await self.post(f"messages/{message['id']}", data={"message": message})
+        return await self.post(
+            f"messages/{path_segment(message['id'])}", data={"message": message}
+        )
 
     async def update_message_partial(
         self, message_id: str, updates: Dict, user_id: str, **options: Any
@@ -382,7 +392,7 @@ class StreamChatAsync(StreamChatInterface, AsyncContextManager):
         if user_id:
             data["user"] = {"id": user_id}
         data.update(options)
-        return await self.put(f"messages/{message_id}", data=data)
+        return await self.put(f"messages/{path_segment(message_id)}", data=data)
 
     async def delete_message(
         self,
@@ -397,18 +407,19 @@ class StreamChatAsync(StreamChatInterface, AsyncContextManager):
         params = options.copy()
         if delete_for_me:
             body = {"delete_for_me": True, "user": {"id": deleted_by}}
-            return await self.delete(f"messages/{message_id}", None, body)
+            return await self.delete(f"messages/{path_segment(message_id)}", None, body)
         if deleted_by:
             params["deleted_by"] = deleted_by
-        return await self.delete(f"messages/{message_id}", params)
+        return await self.delete(f"messages/{path_segment(message_id)}", params)
 
     async def undelete_message(self, message_id: str, user_id: str) -> StreamResponse:
         return await self.post(
-            f"messages/{message_id}/undelete", data={"undeleted_by": user_id}
+            f"messages/{path_segment(message_id)}/undelete",
+            data={"undeleted_by": user_id},
         )
 
     async def get_message(self, message_id: str, **options: Any) -> StreamResponse:
-        return await self.get(f"messages/{message_id}", options)
+        return await self.get(f"messages/{path_segment(message_id)}", options)
 
     async def query_message_history(
         self, filter: Dict = None, sort: List[Dict] = None, **options: Any
@@ -454,7 +465,7 @@ class StreamChatAsync(StreamChatInterface, AsyncContextManager):
         return await self.post("channeltypes", data=data)
 
     async def get_channel_type(self, channel_type: str) -> StreamResponse:
-        return await self.get(f"channeltypes/{channel_type}")
+        return await self.get(f"channeltypes/{path_segment(channel_type)}")
 
     async def list_channel_types(self) -> StreamResponse:
         return await self.get("channeltypes")
@@ -462,10 +473,12 @@ class StreamChatAsync(StreamChatInterface, AsyncContextManager):
     async def update_channel_type(
         self, channel_type: str, **settings: Any
     ) -> StreamResponse:
-        return await self.put(f"channeltypes/{channel_type}", data=settings)
+        return await self.put(
+            f"channeltypes/{path_segment(channel_type)}", data=settings
+        )
 
     async def delete_channel_type(self, channel_type: str) -> StreamResponse:
-        return await self.delete(f"channeltypes/{channel_type}")
+        return await self.delete(f"channeltypes/{path_segment(channel_type)}")
 
     def channel(  # type: ignore
         self, channel_type: str, channel_id: str = None, data: Dict = None
@@ -484,13 +497,13 @@ class StreamChatAsync(StreamChatInterface, AsyncContextManager):
         return await self.post("commands", data=data)
 
     async def delete_command(self, name: str) -> StreamResponse:
-        return await self.delete(f"commands/{name}")
+        return await self.delete(f"commands/{path_segment(name)}")
 
     async def get_command(self, name: str) -> StreamResponse:
-        return await self.get(f"commands/{name}")
+        return await self.get(f"commands/{path_segment(name)}")
 
     async def update_command(self, name: str, **settings: Any) -> StreamResponse:
-        return await self.put(f"commands/{name}", data=settings)
+        return await self.put(f"commands/{path_segment(name)}", data=settings)
 
     async def add_device(
         self,
@@ -589,13 +602,13 @@ class StreamChatAsync(StreamChatInterface, AsyncContextManager):
         return await self.get("blocklists")
 
     async def get_blocklist(self, name: str) -> StreamResponse:
-        return await self.get(f"blocklists/{name}")
+        return await self.get(f"blocklists/{path_segment(name)}")
 
     async def update_blocklist(self, name: str, words: Iterable[str]) -> StreamResponse:
-        return await self.put(f"blocklists/{name}", data={"words": words})
+        return await self.put(f"blocklists/{path_segment(name)}", data={"words": words})
 
     async def delete_blocklist(self, name: str) -> StreamResponse:
-        return await self.delete(f"blocklists/{name}")
+        return await self.delete(f"blocklists/{path_segment(name)}")
 
     async def check_push(self, push_data: Dict) -> StreamResponse:
         return await self.post("check_push", data=push_data)
@@ -620,16 +633,16 @@ class StreamChatAsync(StreamChatInterface, AsyncContextManager):
         return await self.post("guest", data=dict(user=guest_user))
 
     async def get_permission(self, id: str) -> StreamResponse:
-        return await self.get(f"permissions/{id}")
+        return await self.get(f"permissions/{path_segment(id)}")
 
     async def create_permission(self, permission: Dict) -> StreamResponse:
         return await self.post("permissions", data=permission)
 
     async def update_permission(self, id: str, permission: Dict) -> StreamResponse:
-        return await self.put(f"permissions/{id}", data=permission)
+        return await self.put(f"permissions/{path_segment(id)}", data=permission)
 
     async def delete_permission(self, id: str) -> StreamResponse:
-        return await self.delete(f"permissions/{id}")
+        return await self.delete(f"permissions/{path_segment(id)}")
 
     async def list_permissions(self) -> StreamResponse:
         return await self.get("permissions")
@@ -638,7 +651,7 @@ class StreamChatAsync(StreamChatInterface, AsyncContextManager):
         return await self.post("roles", data={"name": name})
 
     async def delete_role(self, name: str) -> StreamResponse:
-        return await self.delete(f"roles/{name}")
+        return await self.delete(f"roles/{path_segment(name)}")
 
     async def list_roles(self) -> StreamResponse:
         return await self.get("roles")
@@ -667,7 +680,7 @@ class StreamChatAsync(StreamChatInterface, AsyncContextManager):
         return await self.post("segments", data=payload)
 
     async def get_segment(self, segment_id: str) -> StreamResponse:
-        return await self.get(f"segments/{segment_id}")
+        return await self.get(f"segments/{path_segment(segment_id)}")
 
     async def query_segments(
         self,
@@ -687,21 +700,24 @@ class StreamChatAsync(StreamChatInterface, AsyncContextManager):
     async def update_segment(
         self, segment_id: str, data: SegmentUpdatableFields
     ) -> StreamResponse:
-        return await self.put(f"segments/{segment_id}", data=data)
+        return await self.put(f"segments/{path_segment(segment_id)}", data=data)
 
     async def delete_segment(self, segment_id: str) -> StreamResponse:
-        return await self.delete(f"segments/{segment_id}")
+        return await self.delete(f"segments/{path_segment(segment_id)}")
 
     async def segment_target_exists(
         self, segment_id: str, target_id: str
     ) -> StreamResponse:
-        return await self.get(f"segments/{segment_id}/target/{target_id}")
+        return await self.get(
+            f"segments/{path_segment(segment_id)}/target/{path_segment(target_id)}"
+        )
 
     async def add_segment_targets(
         self, segment_id: str, target_ids: List[str]
     ) -> StreamResponse:
         return await self.post(
-            f"segments/{segment_id}/addtargets", data={"target_ids": target_ids}
+            f"segments/{path_segment(segment_id)}/addtargets",
+            data={"target_ids": target_ids},
         )
 
     async def query_segment_targets(
@@ -718,13 +734,16 @@ class StreamChatAsync(StreamChatInterface, AsyncContextManager):
             payload["sort"] = sort  # type: ignore
         if options is not None:
             payload.update(cast(dict, options))
-        return await self.post(f"segments/{segment_id}/targets/query", data=payload)
+        return await self.post(
+            f"segments/{path_segment(segment_id)}/targets/query", data=payload
+        )
 
     async def remove_segment_targets(
         self, segment_id: str, target_ids: List[str]
     ) -> StreamResponse:
         return await self.post(
-            f"segments/{segment_id}/deletetargets", data={"target_ids": target_ids}
+            f"segments/{path_segment(segment_id)}/deletetargets",
+            data={"target_ids": target_ids},
         )
 
     def campaign(  # type: ignore
@@ -741,7 +760,7 @@ class StreamChatAsync(StreamChatInterface, AsyncContextManager):
         return await self.post("campaigns", data=payload)
 
     async def get_campaign(self, campaign_id: str) -> StreamResponse:
-        return await self.get(f"campaigns/{campaign_id}")
+        return await self.get(f"campaigns/{path_segment(campaign_id)}")
 
     async def query_campaigns(
         self,
@@ -761,10 +780,10 @@ class StreamChatAsync(StreamChatInterface, AsyncContextManager):
     async def update_campaign(
         self, campaign_id: str, data: CampaignData
     ) -> StreamResponse:
-        return await self.put(f"campaigns/{campaign_id}", data=data)
+        return await self.put(f"campaigns/{path_segment(campaign_id)}", data=data)
 
     async def delete_campaign(self, campaign_id: str, **options: Any) -> StreamResponse:
-        return await self.delete(f"campaigns/{campaign_id}", options)
+        return await self.delete(f"campaigns/{path_segment(campaign_id)}", options)
 
     async def start_campaign(
         self,
@@ -781,15 +800,19 @@ class StreamChatAsync(StreamChatInterface, AsyncContextManager):
             if isinstance(stop_at, datetime.datetime):
                 stop_at = stop_at.isoformat()
             payload["stop_at"] = stop_at
-        return await self.post(f"campaigns/{campaign_id}/start", data=payload)
+        return await self.post(
+            f"campaigns/{path_segment(campaign_id)}/start", data=payload
+        )
 
     async def stop_campaign(self, campaign_id: str) -> StreamResponse:
-        return await self.post(f"campaigns/{campaign_id}/stop")
+        return await self.post(f"campaigns/{path_segment(campaign_id)}/stop")
 
     async def test_campaign(
         self, campaign_id: str, users: Iterable[str]
     ) -> StreamResponse:
-        return await self.post(f"campaigns/{campaign_id}/test", data={"users": users})
+        return await self.post(
+            f"campaigns/{path_segment(campaign_id)}/test", data={"users": users}
+        )
 
     async def revoke_tokens(
         self, since: Union[str, datetime.datetime]
@@ -850,16 +873,18 @@ class StreamChatAsync(StreamChatInterface, AsyncContextManager):
         )
 
     async def get_export_channel_status(self, task_id: str) -> StreamResponse:
-        return await self.get(f"export_channels/{task_id}")
+        return await self.get(f"export_channels/{path_segment(task_id)}")
 
     async def export_users(self, user_ids: Iterable[str]) -> StreamResponse:
         return await self.post("export/users", data={"user_ids": user_ids})
 
     async def get_task(self, task_id: str) -> StreamResponse:
-        return await self.get(f"tasks/{task_id}")
+        return await self.get(f"tasks/{path_segment(task_id)}")
 
     async def send_user_custom_event(self, user_id: str, event: Dict) -> StreamResponse:
-        return await self.post(f"users/{user_id}/event", data={"event": event})
+        return await self.post(
+            f"users/{path_segment(user_id)}/event", data={"event": event}
+        )
 
     async def upsert_push_provider(self, push_provider_config: Dict) -> StreamResponse:
         return await self.post(
@@ -869,7 +894,9 @@ class StreamChatAsync(StreamChatInterface, AsyncContextManager):
     async def delete_push_provider(
         self, provider_type: str, name: str
     ) -> StreamResponse:
-        return await self.delete(f"push_providers/{provider_type}/{name}")
+        return await self.delete(
+            f"push_providers/{path_segment(provider_type)}/{path_segment(name)}"
+        )
 
     async def list_push_providers(self) -> StreamResponse:
         return await self.get("push_providers")
@@ -883,7 +910,7 @@ class StreamChatAsync(StreamChatInterface, AsyncContextManager):
         return await self.post("imports", data={"path": path, "mode": mode})
 
     async def get_import(self, id: str) -> StreamResponse:
-        return await self.get(f"imports/{id}")
+        return await self.get(f"imports/{path_segment(id)}")
 
     async def list_imports(self, options: Dict = None) -> StreamResponse:
         return await self.get("imports", params=options)
@@ -936,7 +963,9 @@ class StreamChatAsync(StreamChatInterface, AsyncContextManager):
 
             data["remind_at"] = remind_at_timestamp
 
-        return await self.post(f"messages/{message_id}/reminders", data=data)
+        return await self.post(
+            f"messages/{path_segment(message_id)}/reminders", data=data
+        )
 
     async def update_reminder(
         self,
@@ -961,7 +990,9 @@ class StreamChatAsync(StreamChatInterface, AsyncContextManager):
                 remind_at_timestamp = str(remind_at)
 
             data["remind_at"] = remind_at_timestamp
-        return await self.patch(f"messages/{message_id}/reminders", data=data)
+        return await self.patch(
+            f"messages/{path_segment(message_id)}/reminders", data=data
+        )
 
     async def delete_reminder(self, message_id: str, user_id: str) -> StreamResponse:
         """
@@ -972,7 +1003,8 @@ class StreamChatAsync(StreamChatInterface, AsyncContextManager):
         :return: API response
         """
         return await self.delete(
-            f"messages/{message_id}/reminders", params={"user_id": user_id}
+            f"messages/{path_segment(message_id)}/reminders",
+            params={"user_id": user_id},
         )
 
     async def query_reminders(
@@ -1010,17 +1042,23 @@ class StreamChatAsync(StreamChatInterface, AsyncContextManager):
             data["message"] = message
         if scheduled_at is not None:
             data["scheduled_at"] = format_scheduled_at(scheduled_at)
-        return await self.patch(f"scheduled_messages/{scheduled_message_id}", data=data)
+        return await self.patch(
+            f"scheduled_messages/{path_segment(scheduled_message_id)}", data=data
+        )
 
     async def delete_scheduled_message(
         self, scheduled_message_id: str
     ) -> StreamResponse:
-        return await self.delete(f"scheduled_messages/{scheduled_message_id}")
+        return await self.delete(
+            f"scheduled_messages/{path_segment(scheduled_message_id)}"
+        )
 
     async def send_scheduled_message_now(
         self, scheduled_message_id: str
     ) -> StreamResponse:
-        return await self.post(f"scheduled_messages/{scheduled_message_id}/send_now")
+        return await self.post(
+            f"scheduled_messages/{path_segment(scheduled_message_id)}/send_now"
+        )
 
     async def query_scheduled_messages(
         self,
