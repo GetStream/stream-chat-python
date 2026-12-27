@@ -123,6 +123,15 @@ class TestClient:
         payload = jwt.decode(token, client.api_secret, algorithms=["HS256"])
         assert payload.get("user_id") == "tommaso"
 
+    @pytest.mark.parametrize("user_id", [None, ""])
+    def test_create_token_requires_user_id(self, client: StreamChat, user_id):
+        with pytest.raises(ValueError):
+            client.create_token(user_id)
+
+    def test_create_token_rejects_second_user_id(self, client: StreamChat):
+        with pytest.raises(ValueError):
+            client.create_token("tommaso", User_ID="other")
+
     def test_get_app_settings(self, client: StreamChat):
         configs = client.get_app_settings()
         assert "app" in configs

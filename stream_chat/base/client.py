@@ -92,7 +92,14 @@ class StreamChatInterface(abc.ABC):
         separately via a role based permissions system.
         By default, user tokens are valid indefinitely. You can set an `exp`
         or issued at (`iat`) claim as well.
+        Raises a `ValueError` when `user_id` is missing or empty.
         """
+        # A token whose user_id is missing or empty is not a user token.
+        if user_id is None or user_id == "":
+            raise ValueError("user_id is required")
+        # The API reads claim names ignoring case, so "User_ID" is a second user id.
+        if any(name.casefold() == "user_id" for name in claims):
+            raise ValueError("claims must not set user_id")
         payload: Dict[str, Any] = {**claims, "user_id": user_id}
         if exp:
             payload["exp"] = exp
