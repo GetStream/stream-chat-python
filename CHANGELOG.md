@@ -2,6 +2,14 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [4.34.2](https://github.com/GetStream/stream-chat-python/compare/v4.34.1...v4.34.2) (2026-12-27)
+
+
+### Bug Fixes
+
+* encode path segments in request urls ([#255](https://github.com/GetStream/stream-chat-python/issues/255)) ([9b16aae](https://github.com/GetStream/stream-chat-python/commit/9b16aae217b4f52d5146d37c19d079409591bba6))
+* refuse an empty user id when creating a user token ([#256](https://github.com/GetStream/stream-chat-python/issues/256)) ([2352807](https://github.com/GetStream/stream-chat-python/commit/2352807f7bb469ad59a78ef9742899d338509a63))
+
 ### [4.34.1](https://github.com/GetStream/stream-chat-python/compare/v4.34.0...v4.34.1) (2026-11-16)
 
 
